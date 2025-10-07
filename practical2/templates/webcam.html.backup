@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Webcam Face Detection{% endblock %}
+
+{% block content %}
+    <div class="webcam-page">
+    <div class="container">
+        <h1 class="page-title">Real-Time Face Detection</h1>
+        <p class="page-subtitle">Live face detection with OpenCV</p>
+        
+        <div class="webcam-card">
+            <img id="videoStream" src="{{ url_for('video_feed') }}" style="width: 100%; border-radius: 10px;">
+            
+            <div class="webcam-controls">
+                <button id="refreshBtn" class="btn-primary">Refresh Stream</button>
+                <button id="captureBtn" class="btn-secondary">Capture Screenshot</button>
+            </div>
+        </div>
+        
+                <div class="info-box">
+            <h3>ℹ️ Detection Info</h3>
+            <ul>
+                <li><span style="color: #2196F3;">🔵 Blue boxes</span> - Detected faces</li>
+                <li><span style="color: #4CAF50;">🟢 Green boxes</span> - Detected eyes</li>
+                <li><span style="color: #f44336;">🔴 Red boxes</span> - Detected smiles</li>
+                <li>Real-time detection using OpenCV on the server</li>
+                <li>Click "Capture Screenshot" to save the current frame</li>
+                <li>Click "Refresh Stream" if the video stops</li>
+            </ul>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const videoFeed = document.getElementById('videoFeed');
+const loading = document.getElementById('loading');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+
+let isStreaming = false;
+
+startBtn.addEventListener('click', () => {
+    // Start video stream
+    videoFeed.src = '/video_feed';
+    videoFeed.style.display = 'block';
+    loading.style.display = 'none';
+    isStreaming = true;
+    
+    startBtn.style.display = 'none';
+    stopBtn.style.display = 'inline-block';
+});
+
+stopBtn.addEventListener('click', () => {
+    // Stop video stream
+    videoFeed.src = '';
+    videoFeed.style.display = 'none';
+    loading.style.display = 'block';
+    loading.innerHTML = '<p>Detection stopped. Click "Start Detection" to resume.</p>';
+    isStreaming = false;
+    
+    startBtn.style.display = 'inline-block';
+    stopBtn.style.display = 'none';
+});
+
+// Handle errors
+videoFeed.addEventListener('error', (e) => {
+    console.error('Video feed error:', e);
+    loading.style.display = 'block';
+    loading.innerHTML = '<p style="color: red;">❌ Error: Could not connect to camera. Make sure camera is available.</p>';
+    stopBtn.click();
+});
+</script>
+{% endblock %}

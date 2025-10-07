@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+
+{% block title %}Face Detection - Upload{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <h1 class="hero-title">Face Detection System</h1>
+        <p class="hero-subtitle">Upload an image or video to detect faces</p>
+    </div>
+</div>
+
+<section class="upload-section">
+    <div class="container">
+        <div class="upload-card">
+            <div class="upload-icon">📸</div>
+            <h2>Upload Image or Video</h2>
+            <p class="upload-hint">Supports: JPG, PNG, MP4, AVI, MOV (Max 16MB)</p>
+            
+            <form id="uploadForm" enctype="multipart/form-data">
+                <div class="file-input-wrapper">
+                    <input type="file" id="fileInput" name="file" accept="image/*,video/*" required>
+                    <label for="fileInput" class="file-label">
+                        <span id="fileName">Choose File</span>
+                    </label>
+                </div>
+                <button type="submit" class="btn-primary" id="uploadBtn">
+                    Detect Faces
+                </button>
+            </form>
+            
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Processing... Please wait</p>
+            </div>
+            
+            <div id="preview" class="preview" style="display: none;">
+                <h3>Original Image:</h3>
+                <img id="previewImage" alt="Preview">
+            </div>
+            
+            <div id="results" class="results" style="display: none;">
+                <h3>Detection Results</h3>
+                <div id="resultsContent"></div>
+                <div id="detectedImage"></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="features-section">
+    <div class="container">
+        <h2 class="section-title">Features</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">👤</div>
+                <h3>Face Detection</h3>
+                <p>Detect multiple faces in images and videos using advanced algorithms</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">👁️</div>
+                <h3>Eye Detection</h3>
+                <p>Identify eyes within detected faces for enhanced accuracy</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">😊</div>
+                <h3>Smile Detection</h3>
+                <p>Recognize smiling faces in real-time</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎥</div>
+                <h3>Real-time Processing</h3>
+                <p>Process webcam feed and videos instantly</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const fileInput = document.getElementById('fileInput');
+const fileName = document.getElementById('fileName');
+const uploadForm = document.getElementById('uploadForm');
+const loading = document.getElementById('loading');
+const preview = document.getElementById('preview');
+const previewImage = document.getElementById('previewImage');
+const results = document.getElementById('results');
+const resultsContent = document.getElementById('resultsContent');
+const detectedImage = document.getElementById('detectedImage');
+
+fileInput.addEventListener('change', function(e) {
+    if (this.files && this.files[0]) {
+        fileName.textContent = this.files[0].name;
+        
+        // Show preview for images
+        if (this.files[0].type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                previewImage.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(this.files[0]);
+        }
+    }
+});
+
+uploadForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    
+    // Hide previous results
+    results.style.display = 'none';
+    loading.style.display = 'block';
+    
+    try {
+        const response = await fetch('/upload', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const data = await response.json();
+        
+        loading.style.display = 'none';
+        
+        if (data.error) {
+            alert('Error: ' + data.error);
+            return;
+        }
+        
+        // Display results
+        displayResults(data);
+        
+    } catch (error) {
+        loading.style.display = 'none';
+        alert('Error processing file: ' + error.message);
+    }
+});
+
+function displayResults(data) {
+    let html = '';
+    
+    if (data.num_faces !== undefined) {
+        // Image results
+        html += `<div class="stat-card">
+            <div class="stat-number">${data.num_faces}</div>
+            <div class="stat-label">Faces Detected</div>
+        </div>`;
+        
+        if (data.faces && data.faces.length > 0) {
+            html += '<div class="faces-list"><h4>Face Details:</h4>';
+            data.faces.forEach((face, i) => {
+                html += `
+                    <div class="face-item">
+                        <strong>Face ${i + 1}</strong><br>
+                        Position: (${face.x}, ${face.y})<br>
+                        Size: ${face.width} x ${face.height}px<br>
+                        Eyes: ${face.eyes_detected}<br>
+                        Smile: ${face.smile_detected ? 'Yes 😊' : 'No'}
+                    </div>
+                `;
+            });
+            html += '</div>';
+        }
+        
+        // Show detected image
+        if (data.image_data) {
+            detectedImage.innerHTML = `
+                <h3>Detected Faces:</h3>
+                <img src="${data.image_data}" alt="Detected faces">
+            `;
+        }
+        
+    } else if (data.frames_processed !== undefined) {
+        // Video results
+        html += `
+            <div class="stat-card">
+                <div class="stat-number">${data.total_faces_detected}</div>
+                <div class="stat-label">Total Faces Detected</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">${data.frames_processed}</div>
+                <div class="stat-label">Frames Processed</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">${data.avg_faces_per_frame.toFixed(2)}</div>
+                <div class="stat-label">Avg Faces/Frame</div>
+            </div>
+        `;
+        
+        if (data.output_path) {
+            html += `<p class="success-msg">✅ Video processed! Output saved to: ${data.output_path}</p>`;
+        }
+    }
+    
+    resultsContent.innerHTML = html;
+    results.style.display = 'block';
+}
+</script>
+{% endblock %}

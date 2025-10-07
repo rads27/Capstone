@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}Examples - Face Detection{% endblock %}
+
+{% block content %}
+<div class="examples-page">
+    <div class="container">
+        <h1 class="page-title">How It Works</h1>
+        <p class="page-subtitle">Examples and explanation of face detection</p>
+        
+        <div class="example-section">
+            <h2>🎯 Detection Techniques</h2>
+            <div class="techniques-grid">
+                <div class="technique-card">
+                    <h3>Haar Cascade Classifier</h3>
+                    <p>Uses machine learning to detect faces by analyzing image features. Fast and efficient for real-time detection.</p>
+                    <ul>
+                        <li>✅ Real-time performance</li>
+                        <li>✅ Works with multiple faces</li>
+                        <li>✅ Detects faces at various angles</li>
+                    </ul>
+                </div>
+                
+                <div class="technique-card">
+                    <h3>Feature Detection</h3>
+                    <p>After detecting faces, the system identifies:</p>
+                    <ul>
+                        <li>👁️ Eyes (shown with green boxes)</li>
+                        <li>😊 Smiles (shown with red boxes)</li>
+                        <li>📏 Face dimensions and position</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="example-section">
+            <h2>💻 Usage Examples</h2>
+            
+            <div class="code-example">
+                <h3>Command Line Usage</h3>
+                <pre><code># Detect faces in an image
+python detect_cli.py image -i path/to/image.jpg
+
+# Process a video
+python detect_cli.py video -i path/to/video.mp4
+
+# Use webcam (press 'q' to quit, 's' to save)
+python detect_cli.py webcam
+
+# Batch process multiple images
+python detect_cli.py batch -i path/to/images/</code></pre>
+            </div>
+            
+            <div class="code-example">
+                <h3>Python API Usage</h3>
+                <pre><code>from face_detector import FaceDetector
+
+# Initialize detector
+detector = FaceDetector()
+
+# Detect in image
+results = detector.detect_faces_image('photo.jpg')
+print(f"Found {results['num_faces']} faces")
+
+# Real-time webcam detection
+detector.detect_faces_webcam()
+
+# Process video
+detector.detect_faces_video('video.mp4')</code></pre>
+            </div>
+        </div>
+        
+        <div class="example-section">
+            <h2>🎨 Detection Visualization</h2>
+            <div class="visualization-info">
+                <div class="color-legend">
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #0000ff;"></div>
+                        <span>Blue Box - Face</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #00ff00;"></div>
+                        <span>Green Box - Eyes</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="color-box" style="background: #ff0000;"></div>
+                        <span>Red Box - Smile</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="example-section">
+            <h2>📊 Output Information</h2>
+            <div class="output-info">
+                <p>For each detected face, the system provides:</p>
+                <ul>
+                    <li><strong>Position (x, y):</strong> Top-left corner coordinates</li>
+                    <li><strong>Size (width, height):</strong> Bounding box dimensions</li>
+                    <li><strong>Eyes count:</strong> Number of eyes detected</li>
+                    <li><strong>Smile detection:</strong> Whether a smile is present</li>
+                    <li><strong>Confidence:</strong> Detection confidence score</li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="try-it-section">
+            <h2>🚀 Try It Now!</h2>
+            <div class="cta-buttons">
+                <a href="/" class="btn-primary">Upload Image/Video</a>
+                <a href="/webcam" class="btn-secondary">Use Webcam</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

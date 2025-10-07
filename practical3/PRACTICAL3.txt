@@ -1,0 +1,420 @@
+================================================================================
+                        PRACTICAL 3: AI CHATBOT WITH GUI
+================================================================================
+
+AIM:
+----
+To develop an interactive AI chatbot application with a graphical user interface
+using Python's tkinter library and Google's Gemini API for natural language 
+processing and conversation.
+
+================================================================================
+THEORY:
+================================================================================
+
+A Chatbot is an AI-powered conversational agent that can understand and respond
+to user queries in natural language. Modern chatbots use Large Language Models
+(LLMs) to generate human-like responses.
+
+Key Concepts:
+-------------
+
+1. Large Language Models (LLMs):
+   - Neural networks trained on massive text datasets
+   - Understand context, grammar, and semantic meaning
+   - Can generate coherent, contextually relevant responses
+   - Examples: GPT-4, Gemini, Claude, LLaMA
+
+2. Natural Language Processing (NLP):
+   - Branch of AI focused on human-computer language interaction
+   - Tasks: text understanding, generation, translation, summarization
+   - Uses transformers and attention mechanisms
+   - Enables machines to understand human language nuances
+
+3. Conversational AI:
+   - Systems that can engage in dialogue with humans
+   - Maintains context across multiple turns of conversation
+   - Understands intent and generates appropriate responses
+   - Applications: customer service, virtual assistants, tutoring
+
+4. API (Application Programming Interface):
+   - Interface for accessing external services programmatically
+   - Gemini API provides access to Google's AI models
+   - RESTful architecture with request/response pattern
+   - Requires API key for authentication
+
+Google Gemini:
+--------------
+- Google's latest multimodal AI model
+- Can process text, images, audio, and video
+- Multiple versions: Gemini Ultra, Pro, Flash
+- We use Gemini 2.0 Flash for fast responses
+- Context window: Up to 1 million tokens
+
+GUI Design Principles:
+----------------------
+- User-friendly interface with clear visual hierarchy
+- Chat bubble design similar to messaging apps
+- Dark theme for reduced eye strain
+- Scrollable chat area for conversation history
+- Input area always visible at bottom
+- Visual distinction between user and AI messages
+
+Technologies Used:
+------------------
+- Python 3.x for programming
+- tkinter for GUI (built-in Python library)
+- google-generativeai for Gemini API
+- python-dotenv for environment variable management
+- JSON for chat history persistence
+- Threading for non-blocking AI responses
+
+Architecture Components:
+------------------------
+1. GUI Layer (tkinter):
+   - Canvas widget for scrollable chat display
+   - Entry widget for user input
+   - Label widgets for message bubbles
+   - Frame containers for layout
+
+2. AI Layer (Gemini API):
+   - Gemini model initialization
+   - Chat session management
+   - Message sending and receiving
+   - Context maintenance
+
+3. Storage Layer (JSON):
+   - Save chat history to files
+   - Load previous conversations
+   - Organize by date/timestamp
+
+================================================================================
+CODE:
+================================================================================
+
+File: chatbot.py
+----------------
+
+import tkinter as tk
+from tkinter import scrolledtext, ttk
+import google.generativeai as genai
+from dotenv import load_dotenv
+import os
+import json
+from datetime import datetime
+import threading
+
+class ModernChatbot:
+    def __init__(self, root):
+        self.root = root
+        self.root.title("AI Chatbot - Gemini")
+        self.root.geometry("900x700")
+        self.root.configure(bg='#1e1e1e')
+        
+        # Load API key
+        load_dotenv()
+        api_key = os.getenv('GEMINI_API_KEY')
+        genai.configure(api_key=api_key)
+        
+        # Initialize Gemini model
+        self.model = genai.GenerativeModel('gemini-2.0-flash-exp')
+        self.chat = self.model.start_chat(history=[])
+        
+        # Chat history storage
+        self.chat_history_dir = 'chat_history'
+        os.makedirs(self.chat_history_dir, exist_ok=True)
+        
+        self.setup_ui()
+        self.load_chat_history()
+    
+    def setup_ui(self):
+        # Main container
+        main_container = tk.Frame(self.root, bg='#1e1e1e')
+        main_container.pack(fill=tk.BOTH, expand=True, padx=10, pady=10)
+        
+        # Title
+        title = tk.Label(main_container, text="🤖 AI Chatbot",
+                        font=('Arial', 20, 'bold'),
+                        bg='#1e1e1e', fg='#ffffff')
+        title.pack(pady=(0, 10))
+        
+        # Chat display area (Canvas for scrollable content)
+        chat_frame = tk.Frame(main_container, bg='#2d2d30')
+        chat_frame.pack(fill=tk.BOTH, expand=True, pady=(0, 10))
+        
+        # Canvas with scrollbar
+        self.chat_canvas = tk.Canvas(chat_frame, bg='#2d2d30', highlightthickness=0)
+        scrollbar = tk.Scrollbar(chat_frame, orient="vertical", 
+                                command=self.chat_canvas.yview)
+        
+        self.chat_inner_frame = tk.Frame(self.chat_canvas, bg='#2d2d30')
+        
+        self.chat_canvas.configure(yscrollcommand=scrollbar.set)
+        
+        scrollbar.pack(side=tk.RIGHT, fill=tk.Y)
+        self.chat_canvas.pack(side=tk.LEFT, fill=tk.BOTH, expand=True)
+        
+        self.chat_window = self.chat_canvas.create_window(
+            (0, 0), window=self.chat_inner_frame, anchor='nw'
+        )
+        
+        # Input area at bottom
+        input_frame = tk.Frame(main_container, bg='#1e1e1e')
+        input_frame.pack(fill=tk.X, side=tk.BOTTOM)
+        
+        self.user_input = tk.Entry(input_frame, font=('Arial', 12),
+                                   bg='#3c3c3c', fg='#ffffff',
+                                   insertbackground='#ffffff',
+                                   relief=tk.FLAT)
+        self.user_input.pack(side=tk.LEFT, fill=tk.BOTH, expand=True, 
+                            padx=(0, 10), ipady=10)
+        self.user_input.bind('<Return>', lambda e: self.send_message())
+        
+        send_btn = tk.Button(input_frame, text="Send", command=self.send_message,
+                           bg='#0e639c', fg='#ffffff', font=('Arial', 12, 'bold'),
+                           relief=tk.FLAT, padx=20, cursor='hand2')
+        send_btn.pack(side=tk.RIGHT)
+        
+        # Bind canvas resize
+        self.chat_inner_frame.bind('<Configure>', self.on_frame_configure)
+        self.chat_canvas.bind('<Configure>', self.on_canvas_configure)
+    
+    def add_message(self, message, is_user=True):
+        # Create message bubble
+        msg_frame = tk.Frame(self.chat_inner_frame, bg='#2d2d30')
+        msg_frame.pack(fill=tk.X, padx=10, pady=5)
+        
+        # Message bubble
+        bubble_color = '#0e639c' if is_user else '#3c3c3c'
+        align = tk.RIGHT if is_user else tk.LEFT
+        
+        bubble = tk.Label(msg_frame, text=message, bg=bubble_color,
+                         fg='#ffffff', font=('Arial', 11),
+                         wraplength=500, justify=tk.LEFT,
+                         padx=15, pady=10, relief=tk.FLAT)
+        bubble.pack(side=align, anchor='e' if is_user else 'w')
+        
+        # Auto-scroll to bottom
+        self.chat_canvas.update_idletasks()
+        self.chat_canvas.yview_moveto(1.0)
+    
+    def send_message(self):
+        user_text = self.user_input.get().strip()
+        if not user_text:
+            return
+        
+        # Display user message
+        self.add_message(user_text, is_user=True)
+        self.user_input.delete(0, tk.END)
+        
+        # Get AI response in separate thread (non-blocking)
+        threading.Thread(target=self.get_ai_response, 
+                        args=(user_text,), daemon=True).start()
+    
+    def get_ai_response(self, user_text):
+        try:
+            # Send message to Gemini
+            response = self.chat.send_message(user_text)
+            ai_text = response.text
+            
+            # Display AI response (must be in main thread for tkinter)
+            self.root.after(0, lambda: self.add_message(ai_text, is_user=False))
+            
+            # Save to history
+            self.save_message(user_text, ai_text)
+            
+        except Exception as e:
+            error_msg = f"Error: {str(e)}"
+            self.root.after(0, lambda: self.add_message(error_msg, is_user=False))
+    
+    def save_message(self, user_msg, ai_msg):
+        # Save conversation to JSON file
+        timestamp = datetime.now()
+        filename = f"{self.chat_history_dir}/{timestamp.strftime('%Y-%m-%d')}.json"
+        
+        conversation = {
+            'timestamp': timestamp.isoformat(),
+            'user': user_msg,
+            'ai': ai_msg
+        }
+        
+        # Append to file
+        try:
+            if os.path.exists(filename):
+                with open(filename, 'r') as f:
+                    data = json.load(f)
+            else:
+                data = []
+            
+            data.append(conversation)
+            
+            with open(filename, 'w') as f:
+                json.dump(data, f, indent=2)
+        except Exception as e:
+            print(f"Error saving chat: {e}")
+    
+    def load_chat_history(self):
+        # Load today's chat history
+        today = datetime.now().strftime('%Y-%m-%d')
+        filename = f"{self.chat_history_dir}/{today}.json"
+        
+        if os.path.exists(filename):
+            with open(filename, 'r') as f:
+                data = json.load(f)
+                for conv in data[-10:]:  # Load last 10 messages
+                    self.add_message(conv['user'], is_user=True)
+                    self.add_message(conv['ai'], is_user=False)
+    
+    def on_frame_configure(self, event=None):
+        self.chat_canvas.configure(scrollregion=self.chat_canvas.bbox("all"))
+    
+    def on_canvas_configure(self, event):
+        canvas_width = event.width
+        self.chat_canvas.itemconfig(self.chat_window, width=canvas_width)
+
+
+if __name__ == "__main__":
+    root = tk.Tk()
+    app = ModernChatbot(root)
+    root.mainloop()
+
+
+File: .env (API Key Configuration)
+-----------------------------------
+
+GEMINI_API_KEY=your_api_key_here
+
+
+How It Works:
+-------------
+1. Load Gemini API key from .env file
+2. Initialize Gemini model and start chat session
+3. Create GUI with Canvas for scrollable messages
+4. User types message and presses Enter or clicks Send
+5. Display user message as blue bubble on right side
+6. Send message to Gemini API in background thread (non-blocking)
+7. Receive AI response and display as gray bubble on left side
+8. Save conversation to JSON file with timestamp
+9. Load previous messages when app restarts
+10. Maintain chat context across multiple exchanges
+
+Key Features:
+-------------
+- Non-blocking UI: Threading prevents freezing during API calls
+- Chat History: Persists conversations to JSON files
+- Context Awareness: Gemini maintains conversation context
+- Modern UI: Dark theme with WhatsApp-style message bubbles
+- Auto-scroll: Automatically scrolls to newest messages
+- Error Handling: Gracefully handles API errors
+
+================================================================================
+OUTPUT:
+================================================================================
+
+[Leave this section blank - to be filled after running the program]
+
+Example Expected Output:
+------------------------
+
+GUI Window:
+- Title: "🤖 AI Chatbot"
+- Dark theme with modern design
+- Chat area with scrollable message history
+- User messages: Blue bubbles on right
+- AI messages: Gray bubbles on left
+- Input box at bottom with Send button
+
+Sample Conversation:
+User: "Hello! Who are you?"
+AI: "Hello! I'm Gemini, a large language model created by Google. I can help 
+     you with various tasks like answering questions, writing content, coding
+     assistance, and much more. How can I assist you today?"
+
+User: "Explain machine learning in simple terms"
+AI: "Machine learning is like teaching a computer to learn from experience,
+     similar to how humans learn. Instead of programming explicit rules, we
+     show the computer many examples, and it finds patterns on its own..."
+
+Console Output:
+- Loading API key...
+- Gemini model initialized
+- Chat history loaded
+- GUI started successfully
+
+Performance:
+- Response time: 1-3 seconds
+- Context maintained across 10+ messages
+- Chat history saved automatically
+- Smooth scrolling and UI responsiveness
+
+================================================================================
+CONCLUSION:
+================================================================================
+
+The AI chatbot application was successfully developed with a modern GUI using
+tkinter and integrated with Google's Gemini API for intelligent conversations.
+The system provides natural language understanding and context-aware responses.
+
+Key Learnings:
+--------------
+1. Integration of Large Language Models (LLMs) via APIs
+2. GUI development using Python's tkinter library
+3. Implementing chat bubble UI with Canvas widgets
+4. Threading for non-blocking asynchronous operations
+5. JSON-based data persistence for chat history
+6. Environment variable management for API keys
+7. Context maintenance in conversational AI
+
+Applications:
+-------------
+- Customer service and support automation
+- Virtual personal assistants
+- Educational tutoring systems
+- Mental health and wellness chatbots
+- FAQ and information retrieval
+- Code assistance and debugging
+- Language learning and practice
+
+Advantages:
+-----------
+- Natural, human-like conversations
+- Context awareness across multiple messages
+- Fast response times with Gemini Flash model
+- Persistent chat history
+- User-friendly modern interface
+- Cross-platform compatibility
+- Extensible architecture
+
+Limitations:
+------------
+- Requires internet connection for API calls
+- API rate limits and costs
+- Context window limitations
+- No offline mode
+- Dependent on external API availability
+- Limited to text-based interactions in current version
+
+Future Enhancements:
+--------------------
+- Add voice input/output (speech recognition and TTS)
+- Implement multimodal capabilities (image understanding)
+- Add conversation search and filtering
+- Multiple chat sessions/threads support
+- Export chat history to PDF
+- Implement streaming responses for faster perception
+- Add personality customization options
+- Integrate with local LLMs for offline mode
+- Add file upload for document analysis
+- Implement RAG (Retrieval Augmented Generation)
+
+Advanced Features:
+------------------
+- Fine-tuning on domain-specific data
+- Function calling for external tool integration
+- Multi-agent conversations
+- Sentiment analysis of conversations
+- Auto-suggestions and quick replies
+- Language translation capabilities
+- Code execution and debugging
+
+================================================================================

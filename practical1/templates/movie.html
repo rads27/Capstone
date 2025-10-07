@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+
+{% block title %}{{ movie.title }} - NetFlixer{% endblock %}
+
+{% block content %}
+<div class="movie-detail-hero">
+    <div class="container">
+        <div class="movie-detail-content">
+            <div class="movie-poster-large">
+                <div class="movie-poster-placeholder-large">
+                    <span class="movie-initial-large">{{ movie.title[0] }}</span>
+                </div>
+            </div>
+            <div class="movie-detail-info">
+                <h1 class="movie-detail-title">{{ movie.title }}</h1>
+                
+                <div class="user-actions">
+                    <button class="btn-favorite {% if is_favorite %}active{% endif %}" onclick="toggleFavorite({{ movie.id }}, '{{ movie.title }}')">
+                        <span id="fav-icon">{% if is_favorite %}❤️{% else %}🤍{% endif %}</span> 
+                        <span id="fav-text">{% if is_favorite %}Remove from Favorites{% else %}Add to Favorites{% endif %}</span>
+                    </button>
+                    
+                    <div class="rating-widget">
+                        <span>Your Rating:</span>
+                        <div class="stars">
+                            {% for i in range(1, 6) %}
+                            <span class="star {% if user_rating and i <= user_rating %}filled{% endif %}" 
+                                  onclick="rateMovie({{ movie.id }}, {{ i }})">★</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="movie-stats">
+                    <span class="stat">⭐ {{ "%.1f"|format(movie.vote_average) }}/10</span>
+                    <span class="stat">📅 {{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                    {% if movie.runtime > 0 %}
+                    <span class="stat">⏱️ {{ movie.runtime }} min</span>
+                    {% endif %}
+                    <span class="stat">👥 {{ movie.vote_count }} votes</span>
+                </div>
+                <div class="movie-genres">
+                    {% for genre in movie.genres.split()[:5] %}
+                    <span class="genre-tag">{{ genre }}</span>
+                    {% endfor %}
+                </div>
+                <p class="movie-detail-overview">{{ movie.overview }}</p>
+                {% if movie.budget > 0 or movie.revenue > 0 %}
+                <div class="movie-financials">
+                    {% if movie.budget > 0 %}
+                    <p><strong>Budget:</strong> ${{ "{:,.0f}".format(movie.budget) }}</p>
+                    {% endif %}
+                    {% if movie.revenue > 0 %}
+                    <p><strong>Revenue:</strong> ${{ "{:,.0f}".format(movie.revenue) }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<section class="recommendations-section">
+    <div class="container">
+        <h2 class="section-title">You Might Also Like</h2>
+        <div class="movies-grid">
+            {% for rec in recommendations %}
+            <div class="movie-card">
+                <a href="/movie/{{ rec.title }}" class="movie-link">
+                    <div class="movie-poster">
+                        <div class="movie-poster-placeholder">
+                            <span class="movie-initial">{{ rec.title[0] }}</span>
+                        </div>
+                    </div>
+                    <div class="movie-info">
+                        <h3 class="movie-title">{{ rec.title }}</h3>
+                        <div class="movie-meta">
+                            <span class="rating">⭐ {{ "%.1f"|format(rec.vote_average) }}</span>
+                            <span class="year">{{ rec.release_date[:4] if rec.release_date else 'N/A' }}</span>
+                        </div>
+                        <p class="movie-overview">{{ rec.overview[:100] }}...</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

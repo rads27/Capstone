@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}NetFlixer - Discover Movies{% endblock %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <h1 class="hero-title">{% if has_favorites %}Your Personalized Picks{% else %}Discover Your Next Favorite Movie{% endif %}</h1>
+        <p class="hero-subtitle">{% if has_favorites %}Based on your favorites and ratings{% else %}Personalized recommendations powered by AI{% endif %}</p>
+    </div>
+</div>
+
+<section class="movies-section">
+    <div class="container">
+        <h2 class="section-title">Popular Movies</h2>
+        <div class="movies-grid">
+            {% for movie in movies %}
+            <div class="movie-card">
+                <a href="/movie/{{ movie.title }}" class="movie-link">
+                    <div class="movie-poster">
+                        <div class="movie-poster-placeholder">
+                            <span class="movie-initial">{{ movie.title[0] }}</span>
+                        </div>
+                    </div>
+                    <div class="movie-info">
+                        <h3 class="movie-title">{{ movie.title }}</h3>
+                        <div class="movie-meta">
+                            <span class="rating">⭐ {{ "%.1f"|format(movie.vote_average) }}</span>
+                            <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                        </div>
+                        <p class="movie-overview">{{ movie.overview[:120] }}...</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

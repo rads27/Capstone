@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+
+{% block title %}Watch History - NetFlixer{% endblock %}
+
+{% block content %}
+<div class="page-content">
+    <div class="container">
+        <div class="page-header">
+            <h1 class="page-title">📜 Watch History</h1>
+            {% if watched %}
+            <p class="page-subtitle">You've viewed {{ watched|length }} movies</p>
+            <button onclick="clearHistory()" class="btn-secondary">Clear History</button>
+            {% endif %}
+        </div>
+        
+        {% if watched %}
+        <div class="history-list">
+            {% for movie in watched|reverse %}
+            <div class="history-item">
+                <a href="/movie/{{ movie.title }}" class="history-link">
+                    <div class="history-poster">
+                        <div class="movie-poster-placeholder-small">
+                            <span class="movie-initial-small">{{ movie.title[0] }}</span>
+                        </div>
+                    </div>
+                    <div class="history-info">
+                        <h3 class="history-title">{{ movie.title }}</h3>
+                        <p class="history-time">Watched: {{ movie.timestamp[:10] if movie.timestamp else 'Recently' }}</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-results">
+            <p>You haven't watched any movies yet!</p>
+            <p class="hint">Click on any movie to view its details and it will be added to your history.</p>
+            <a href="/" class="btn-primary">Browse Movies</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+function clearHistory() {
+    if (confirm('Are you sure you want to clear your watch history and all preferences?')) {
+        fetch('/api/clear-history', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'}
+        }).then(() => {
+            window.location.reload();
+        });
+    }
+}
+</script>
+{% endblock %}

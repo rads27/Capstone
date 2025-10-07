@@ -1,0 +1,236 @@
+================================================================================
+                    PRACTICAL 1: MOVIE RECOMMENDATION SYSTEM
+================================================================================
+
+AIM:
+----
+To develop a content-based movie recommendation system using machine learning 
+algorithms that suggests similar movies based on features like genre, cast, 
+director, and plot overview.
+
+================================================================================
+THEORY:
+================================================================================
+
+A Recommendation System is an information filtering system that predicts user 
+preferences and suggests relevant items. There are three main types:
+
+1. Content-Based Filtering:
+   - Recommends items similar to what the user liked before
+   - Analyzes item features (genre, actors, director, keywords)
+   - Uses item metadata to find similarities
+   - Example: If you liked "The Dark Knight", recommend "Batman Begins"
+
+2. Collaborative Filtering:
+   - Uses behavior of similar users to make recommendations
+   - "Users who liked X also liked Y"
+   - Requires large user interaction data
+   - Example: Netflix recommendations based on viewing patterns
+
+3. Hybrid Systems:
+   - Combines both content-based and collaborative approaches
+   - Provides more accurate and diverse recommendations
+   - Our implementation uses content-based + user preferences
+
+Key Algorithms Used:
+--------------------
+
+A. TF-IDF (Term Frequency-Inverse Document Frequency)
+   - Converts text to numerical vectors
+   - Weighs importance of words in documents
+   - Formula: TF-IDF = (Term Frequency) × log(Total Docs / Docs with Term)
+   - Common words get low scores, unique words get high scores
+
+B. Cosine Similarity
+   - Measures similarity between two vectors
+   - Formula: cos(θ) = (A·B) / (||A|| × ||B||)
+   - Range: 0 to 1 (0 = different, 1 = identical)
+   - Calculates angle between feature vectors
+
+C. Feature Engineering
+   - Combine multiple features: overview + genres + keywords + cast + director
+   - Create "feature soup" for each movie
+   - Apply TF-IDF vectorization
+   - Compute similarity matrix for all movie pairs
+
+Technologies Used:
+------------------
+- Python 3.x for programming
+- Flask for web interface
+- scikit-learn for TF-IDF and Cosine Similarity
+- pandas for data manipulation
+- TMDB API for movie posters
+- Dataset: TMDB 5000 Movies (4,803 movies)
+
+================================================================================
+CODE:
+================================================================================
+
+File: recommendation_engine.py
+------------------------------
+
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.metrics.pairwise import cosine_similarity
+import ast
+
+class MovieRecommender:
+    def __init__(self):
+        self.movies_df = None
+        self.similarity_matrix = None
+        
+    def load_data(self, movies_path, credits_path):
+        # Load and merge datasets
+        movies = pd.read_csv(movies_path)
+        credits = pd.read_csv(credits_path)
+        self.movies_df = movies.merge(credits, on='title')
+        return self.movies_df
+    
+    def create_features(self):
+        # Extract genres, keywords, cast, director from JSON strings
+        self.movies_df['genres_list'] = self.movies_df['genres'].apply(
+            lambda x: [g['name'] for g in ast.literal_eval(x)] if pd.notna(x) else []
+        )
+        self.movies_df['keywords_list'] = self.movies_df['keywords'].apply(
+            lambda x: [k['name'] for k in ast.literal_eval(x)[:5]] if pd.notna(x) else []
+        )
+        self.movies_df['cast_list'] = self.movies_df['cast'].apply(
+            lambda x: [a['name'] for a in ast.literal_eval(x)[:3]] if pd.notna(x) else []
+        )
+        
+        # Combine all features into single string
+        self.movies_df['soup'] = (
+            self.movies_df['overview'].fillna('') + ' ' +
+            self.movies_df['genres_list'].apply(lambda x: ' '.join(x)) + ' ' +
+            self.movies_df['keywords_list'].apply(lambda x: ' '.join(x)) + ' ' +
+            self.movies_df['cast_list'].apply(lambda x: ' '.join(x))
+        )
+    
+    def compute_similarity(self):
+        # Apply TF-IDF vectorization
+        tfidf = TfidfVectorizer(max_features=5000, stop_words='english')
+        tfidf_matrix = tfidf.fit_transform(self.movies_df['soup'])
+        
+        # Compute cosine similarity matrix
+        self.similarity_matrix = cosine_similarity(tfidf_matrix, tfidf_matrix)
+    
+    def get_recommendations(self, movie_title, n=10):
+        # Find movie index
+        idx = self.movies_df[self.movies_df['title'] == movie_title].index[0]
+        
+        # Get similarity scores
+        sim_scores = list(enumerate(self.similarity_matrix[idx]))
+        sim_scores = sorted(sim_scores, key=lambda x: x[1], reverse=True)
+        sim_scores = sim_scores[1:n+1]  # Exclude the movie itself
+        
+        # Return recommended movies
+        movie_indices = [i[0] for i in sim_scores]
+        return self.movies_df.iloc[movie_indices]['title'].tolist()
+
+
+File: app.py (Flask Server)
+----------------------------
+
+from flask import Flask, render_template, request, jsonify
+from recommendation_engine import MovieRecommender
+
+app = Flask(__name__)
+recommender = MovieRecommender()
+
+# Load data on startup
+recommender.load_data('tmdb_5000_movies.csv', 'tmdb_5000_credits.csv')
+recommender.create_features()
+recommender.compute_similarity()
+
+@app.route('/')
+def index():
+    movies = recommender.movies_df['title'].tolist()
+    return render_template('index.html', movies=movies)
+
+@app.route('/recommend', methods=['POST'])
+def recommend():
+    movie_title = request.form.get('movie')
+    recommendations = recommender.get_recommendations(movie_title, n=10)
+    return jsonify({'recommendations': recommendations})
+
+if __name__ == '__main__':
+    app.run(debug=True, port=5000)
+
+
+How It Works:
+-------------
+1. Load movie dataset and credits data
+2. Extract features: genres, keywords, cast from JSON strings
+3. Combine features into "feature soup" for each movie
+4. Apply TF-IDF vectorization to convert text to numbers
+5. Compute cosine similarity matrix (4803 x 4803)
+6. For any movie, find top N most similar movies by similarity score
+7. Flask web server provides UI to select movie and view recommendations
+
+================================================================================
+OUTPUT:
+================================================================================
+
+[Leave this section blank - to be filled after running the program]
+
+Example Expected Output:
+------------------------
+Input Movie: "The Dark Knight"
+
+Recommended Movies:
+1. Batman Begins
+2. The Dark Knight Rises
+3. Man of Steel
+4. Watchmen
+5. Iron Man
+6. The Avengers
+7. Captain America: The Winter Soldier
+8. X-Men: Days of Future Past
+9. Spider-Man 2
+10. Guardians of the Galaxy
+
+Similarity Scores: 0.65 - 0.85 (high similarity)
+Processing Time: ~2-3 seconds
+Web Interface: Available at http://localhost:5000
+
+================================================================================
+CONCLUSION:
+================================================================================
+
+The movie recommendation system was successfully implemented using content-based
+filtering with TF-IDF and cosine similarity algorithms. The system effectively
+recommends movies based on genre, cast, keywords, and plot similarity.
+
+Key Learnings:
+--------------
+1. Understanding of recommendation system types and their applications
+2. Practical implementation of TF-IDF for text feature extraction
+3. Use of cosine similarity for measuring content similarity
+4. Data preprocessing and feature engineering techniques
+5. Integration of machine learning with web applications using Flask
+6. Working with real-world datasets (TMDB 5000 Movies)
+
+Applications:
+-------------
+- Streaming platforms (Netflix, Amazon Prime, Disney+)
+- E-commerce product recommendations
+- Music and podcast suggestions
+- News article recommendations
+- Social media content feeds
+
+Limitations:
+------------
+- Cold start problem for new movies without metadata
+- Over-specialization (filter bubble effect)
+- Requires good feature extraction
+- Does not consider user-to-user similarities
+
+Future Enhancements:
+--------------------
+- Add collaborative filtering using user ratings
+- Implement hybrid recommendation approach
+- Use deep learning models for better feature extraction
+- Add user authentication and personalized recommendations
+- Implement rating prediction system
+
+================================================================================

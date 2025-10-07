@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Search: {{ query }} - NetFlixer{% endblock %}
+
+{% block content %}
+<div class="search-results">
+    <div class="container">
+        <h1 class="page-title">Search Results for "{{ query }}"</h1>
+        {% if results %}
+        <p class="results-count">Found {{ results|length }} movies</p>
+        <div class="movies-grid">
+            {% for movie in results %}
+            <div class="movie-card">
+                <a href="/movie/{{ movie.title }}" class="movie-link">
+                    <div class="movie-poster">
+                        <div class="movie-poster-placeholder">
+                            <span class="movie-initial">{{ movie.title[0] }}</span>
+                        </div>
+                    </div>
+                    <div class="movie-info">
+                        <h3 class="movie-title">{{ movie.title }}</h3>
+                        <div class="movie-meta">
+                            <span class="rating">⭐ {{ "%.1f"|format(movie.vote_average) }}</span>
+                            <span class="year">{{ movie.release_date[:4] if movie.release_date else 'N/A' }}</span>
+                        </div>
+                        <p class="movie-overview">{{ movie.overview[:120] }}...</p>
+                    </div>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="no-results">
+            <p>No movies found matching "{{ query }}"</p>
+            <a href="/" class="btn-primary">Browse All Movies</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
