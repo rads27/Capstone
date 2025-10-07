@@ -1,17 +1,5 @@
 # Capstone Radha - Setup Instructions
 
-This project contains 4 practical applications. Follow the instructions below
-to set up and run each practical on your system.
-
-## ⚠️ IMPORTANT: Virtual Environments Are NOT Portable!
-
-**DO NOT copy venv/ folders between machines or operating systems!**
-
-Virtual environments contain:
-- Absolute paths specific to your system
-- Platform-specific binaries (Linux binaries won't work on Windows)
-- Hardcoded Python interpreter locations
-
 ## Prerequisites
 
 - Python 3.8 or higher
